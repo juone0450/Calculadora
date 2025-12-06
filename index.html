@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guía de Permisos Linux</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;600&family=Inter:wght@300;400;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #e2e8f0;
+        }
+        .font-mono {
+            font-family: 'Fira Code', monospace;
+        }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .cmd-block {
+            background-color: #1e1e1e;
+            border-left: 4px solid #10b981;
+        }
+        /* Custom Checkbox */
+        .perm-checkbox input:checked + div {
+            background-color: #10b981;
+            border-color: #10b981;
+        }
+        .perm-checkbox input:checked + div svg {
+            display: block;
+        }
+        
+        /* Chip Animation */
+        .file-chip {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Toggle Switch */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #10b981;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #10b981;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <nav class="border-b border-slate-700 bg-slate-900 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-terminal text-green-400 text-2xl mr-3"></i>
+                    <span class="font-bold text-xl tracking-tight">Linux<span class="text-green-400">Perms</span></span>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#conceptos" class="hover:bg-slate-700 px-3 py-2 rounded-md text-sm font-medium transition">Conceptos</a>
+                        <a href="#calculator" class="bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-md text-sm font-medium transition shadow-lg shadow-green-900/50">Calculadora Interactiva</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="py-12 md:py-20 text-center px-4 relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-full overflow-hidden -z-10 opacity-20">
+            <div class="absolute top-10 left-10 w-32 h-32 bg-green-500 rounded-full blur-3xl"></div>
+            <div class="absolute bottom-10 right-10 w-64 h-64 bg-purple-500 rounded-full blur-3xl"></div>
+        </div>
+        <h1 class="text-4xl md:text-6xl font-extrabold mb-6 tracking-tight">
+            Maestría en <span class="text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500">Permisos de Archivos</span>
+        </h1>
+        <p class="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto mb-8">
+            Entiende quién controla qué, cómo cambiarlo y por qué es fundamental para la seguridad en sistemas Linux/Unix.
+        </p>
+        <div class="flex justify-center gap-4">
+            <a href="#conceptos" class="border border-slate-600 hover:border-green-400 hover:text-green-400 text-slate-300 px-6 py-3 rounded-lg font-semibold transition">Aprender Teoría</a>
+            <a href="#calculator" class="bg-green-600 hover:bg-green-500 text-slate-900 px-6 py-3 rounded-lg font-semibold transition shadow-[0_0_20px_rgba(34,197,94,0.3)]">Probar Calculadora</a>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-24" id="conceptos">
+
+        <!-- Concepts Grid -->
+        <section>
+            <h2 class="text-3xl font-bold mb-10 border-b border-slate-700 pb-4 inline-block">Conceptos Clave</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                
+                <!-- Ownership -->
+                <article class="glass-panel p-6 rounded-xl hover:bg-slate-800/50 transition duration-300">
+                    <div class="flex items-center mb-4">
+                        <div class="p-3 bg-blue-900/30 rounded-lg text-blue-400 mr-4">
+                            <i class="fas fa-user-tag text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">Ownership (Propiedad)</h3>
+                    </div>
+                    <p class="text-slate-400 mb-4 leading-relaxed">
+                        La "Propiedad" se refiere a quién tiene el control sobre un archivo o directorio. En Linux, cada archivo tiene:
+                    </p>
+                    <ul class="list-disc list-inside text-slate-300 space-y-2 mb-4 text-sm">
+                        <li><span class="text-blue-400 font-bold">User (u):</span> El creador o dueño actual.</li>
+                        <li><span class="text-purple-400 font-bold">Group (g):</span> Un grupo de usuarios con permisos compartidos.</li>
+                        <li><span class="text-slate-400 font-bold">Others (o):</span> Todo el resto del mundo.</li>
+                    </ul>
+                </article>
+
+                <!-- File Permissions -->
+                <article class="glass-panel p-6 rounded-xl hover:bg-slate-800/50 transition duration-300">
+                    <div class="flex items-center mb-4">
+                        <div class="p-3 bg-red-900/30 rounded-lg text-red-400 mr-4">
+                            <i class="fas fa-shield-alt text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">File Permissions</h3>
+                    </div>
+                    <p class="text-slate-400 mb-4 leading-relaxed">
+                        Definen el nivel de acceso. Se clasifican típicamente en tres tipos básicos:
+                    </p>
+                    <div class="grid grid-cols-3 gap-2 text-center text-sm font-mono mt-4">
+                        <div class="bg-slate-800 p-2 rounded border border-slate-700">
+                            <div class="text-green-400 font-bold text-lg">r</div>
+                            <div>Read</div>
+                            <div class="text-xs text-slate-500">Valor: 4</div>
+                        </div>
+                        <div class="bg-slate-800 p-2 rounded border border-slate-700">
+                            <div class="text-yellow-400 font-bold text-lg">w</div>
+                            <div>Write</div>
+                            <div class="text-xs text-slate-500">Valor: 2</div>
+                        </div>
+                        <div class="bg-slate-800 p-2 rounded border border-slate-700">
+                            <div class="text-red-400 font-bold text-lg">x</div>
+                            <div>Execute</div>
+                            <div class="text-xs text-slate-500">Valor: 1</div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- chmod -->
+                <article class="glass-panel p-6 rounded-xl hover:bg-slate-800/50 transition duration-300">
+                    <div class="flex items-center mb-4">
+                        <div class="p-3 bg-green-900/30 rounded-lg text-green-400 mr-4">
+                            <i class="fas fa-cogs text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">Comando: chmod</h3>
+                    </div>
+                    <p class="text-slate-400 mb-4 leading-relaxed">
+                        Se utiliza para cambiar los "bits" de modo de archivo (los permisos). Puedes usar notación simbólica (u+x) o octal (755).
+                    </p>
+                    <div class="cmd-block p-4 rounded font-mono text-sm text-slate-300 shadow-inner">
+                        <span class="text-green-400">$</span> chmod 755 script.sh<br>
+                        <span class="text-slate-500"># Da lectura/escritura/ejecución al dueño, y lectura/ejecución a los demás.</span>
+                    </div>
+                </article>
+
+                <!-- chown -->
+                <article class="glass-panel p-6 rounded-xl hover:bg-slate-800/50 transition duration-300">
+                    <div class="flex items-center mb-4">
+                        <div class="p-3 bg-purple-900/30 rounded-lg text-purple-400 mr-4">
+                            <i class="fas fa-exchange-alt text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">Comando: chown</h3>
+                    </div>
+                    <p class="text-slate-400 mb-4 leading-relaxed">
+                        "CHange OWNer". Se usa para cambiar el usuario propietario y/o el grupo de un archivo o directorio.
+                    </p>
+                    <div class="cmd-block p-4 rounded font-mono text-sm text-slate-300 shadow-inner">
+                        <span class="text-green-400">$</span> chown usuario:grupo archivo.txt<br>
+                        <span class="text-slate-500"># Cambia el dueño a 'usuario' y el grupo a 'grupo'.</span>
+                    </div>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- Interactive Calculator & Batch Builder -->
+        <section id="calculator" class="bg-slate-800/50 rounded-2xl p-8 border border-slate-700 shadow-2xl relative overflow-hidden">
+            <div class="absolute -top-24 -right-24 w-64 h-64 bg-green-500/10 rounded-full blur-3xl pointer-events-none"></div>
+            
+            <div class="text-center mb-10">
+                <h2 class="text-3xl font-bold text-white mb-2">Editor Maestro de Permisos</h2>
+                <p class="text-slate-400">Configura los permisos y aplícalos a múltiples archivos a la vez.</p>
+            </div>
+
+            <!-- Permission Toggles -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                <!-- Owner Column -->
+                <div class="bg-slate-900/80 p-6 rounded-xl border-t-4 border-blue-500">
+                    <h3 class="text-lg font-bold text-blue-400 mb-4 text-center"><i class="fas fa-user mr-2"></i>Owner (Dueño)</h3>
+                    <div class="space-y-3">
+                        <label class="perm-checkbox flex items-center justify-between cursor-pointer group">
+                            <span class="text-slate-300 group-hover:text-white transition">Read (4)</span>
+                            <div class="relative">
+                                <input type="checkbox" class="sr-only" onchange="calculatePermissions()" data-role="owner" data-val="4" data-char="r">
+                                <div class="w-6 h-6 border-2 border-slate-600 rounded flex items-center justify-center transition">
+                                    <svg class="w-4 h-4 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                </div>
+                            </div>
+                        </label>
+                        <label class="perm-checkbox flex items-center justify-between cursor-pointer group">
+                            <span class="text-slate-300 group-hover:text-white transition">Write (2)</span>
+                            <div class="relative">
+                                <input type="checkbox" class="sr-only" onchange="calculatePermissions()" data-role="owner" data-val="2" data-char="w">
+                                <div class="w-6 h-6 border-2 border-slate-600 rounded flex items-center justify-center transition">
+                                    <svg class="w-4 h-4 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                </div>
+                            </div>
+                        </label>
+                        <label class="perm-checkbox flex items-center justify-between cursor-pointer group">
+                            <span class="text-slate-300 group-hover:text-white transition">Execute (1)</span>
+                            <div class="relative">
+                                <input type="checkbox" class="sr-only" onchange="calculatePermissions()" data-role="owner" data-val="1" data-char="x">
+                                <div class="w-6 h-6 border-2 border-slate-600 rounded flex items-center justify-center transition">
+                                    <svg class="w-4 h-4 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Group Column -->
+                <div class="bg-slate-900/80 p-6 rounded-xl border-t-4 border-purple-500">
+                    <h3 class="text-lg font-bold text-purple-400 mb-4 text-center"><i class="fas fa-users mr-2"></i>Group (Grupo)</h3>
+                    <div class="space-y-3">
+                        <label class="perm-checkbox flex items-center justify-between cursor-pointer group">
+                            <span class="text-slate-300 group-hover:text-white transition">Read (4)</span>
+                            <div class="relative">
+                                <input type="checkbox" class="sr-only" onchange="calculatePermissions()" data-role="group" data-val="4" data-char="r">
+                                <div class="w-6 h-6 border-2 border-slate-600 rounded flex items-center justify-center transition">
+                                    <svg class="w-4 h-4 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                </div>
+                            </div>
+                        </label>
+                        <label class="perm-checkbox flex items-center justify-between cursor-pointer group">
+                            <span class="text-slate-300 group-hover:text-white transition">Write (2)</span>
+                            <div class="relative">
+                                <input type="checkbox" class="sr-only" onchange="calculatePermissions()" data-role="group" data-val="2" data-char="w">
+                                <div class="w-6 h-6 border-2 border-slate-600 rounded flex items-center justify-center transition">
+                                    <svg class="w-4 h-4 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                </div>
+                            </div>
+                        </label>
+                        <label class="perm-checkbox flex items-center justify-between cursor-pointer group">
+                            <span class="text-slate-300 group-hover:text-white transition">Execute (1)</span>
+                            <div class="relative">
+                                <input type="checkbox" class="sr-only" onchange="calculatePermissions()" data-role="group" data-val="1" data-char="x">
+                                <div class="w-6 h-6 border-2 border-slate-600 rounded flex items-center justify-center transition">
+                                    <svg class="w-4 h-4 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Public Column -->
+                <div class="bg-slate-900/80 p-6 rounded-xl border-t-4 border-slate-500">
+                    <h3 class="text-lg font-bold text-slate-400 mb-4 text-center"><i class="fas fa-globe mr-2"></i>Public (Otros)</h3>
+                    <div class="space-y-3">
+                        <label class="perm-checkbox flex items-center justify-between cursor-pointer group">
+                            <span class="text-slate-300 group-hover:text-white transition">Read (4)</span>
+                            <div class="relative">
+                                <input type="checkbox" class="sr-only" onchange="calculatePermissions()" data-role="public" data-val="4" data-char="r">
+                                <div class="w-6 h-6 border-2 border-slate-600 rounded flex items-center justify-center transition">
+                                    <svg class="w-4 h-4 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                </div>
+                            </div>
+                        </label>
+                        <label class="perm-checkbox flex items-center justify-between cursor-pointer group">
+                            <span class="text-slate-300 group-hover:text-white transition">Write (2)</span>
+                            <div class="relative">
+                                <input type="checkbox" class="sr-only" onchange="calculatePermissions()" data-role="public" data-val="2" data-char="w">
+                                <div class="w-6 h-6 border-2 border-slate-600 rounded flex items-center justify-center transition">
+                                    <svg class="w-4 h-4 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                </div>
+                            </div>
+                        </label>
+                        <label class="perm-checkbox flex items-center justify-between cursor-pointer group">
+                            <span class="text-slate-300 group-hover:text-white transition">Execute (1)</span>
+                            <div class="relative">
+                                <input type="checkbox" class="sr-only" onchange="calculatePermissions()" data-role="public" data-val="1" data-char="x">
+                                <div class="w-6 h-6 border-2 border-slate-600 rounded flex items-center justify-center transition">
+                                    <svg class="w-4 h-4 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MASSIVE CHANGE SECTION -->
+            <div class="bg-slate-900 border border-slate-600 rounded-lg p-6 mb-6">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4">
+                    <h3 class="text-lg font-bold text-white flex items-center">
+                        <i class="fas fa-layer-group text-green-400 mr-2"></i> Zona de Staging
+                    </h3>
+                    <div class="text-xs text-slate-400">
+                        Escribe el nombre y presiona <span class="bg-slate-700 px-1 rounded text-white">Enter</span>. Usa "/" al final para carpetas.
+                    </div>
+                </div>
+
+                <!-- Input Area -->
+                <div class="flex gap-2 mb-4">
+                    <input type="text" id="filenameInput" 
+                        class="flex-grow bg-slate-800 border border-slate-600 text-white rounded-md px-4 py-2 focus:outline-none focus:border-green-500 font-mono"
+                        placeholder="Ej: script.sh o images/">
+                    <button onclick="addFile()" class="bg-green-600 hover:bg-green-500 text-white px-4 py-2 rounded-md transition">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+
+                <!-- Chip Container -->
+                <div id="fileChips" class="flex flex-wrap gap-2 min-h-[50px] p-2 bg-slate-800/50 rounded-md border border-slate-700/50 border-dashed">
+                    <!-- Chips will be injected here -->
+                    <span class="text-slate-500 text-sm italic py-3 px-2 self-center w-full text-center" id="emptyMsg">No hay archivos en cola...</span>
+                </div>
+            </div>
+
+            <!-- Result Output -->
+            <div class="bg-black p-6 rounded-lg font-mono border border-slate-700 relative group">
+                
+                <!-- Header Row -->
+                <div class="flex justify-between items-start mb-4">
+                    <span class="text-slate-500 text-sm">Comando resultante:</span>
+                    
+                    <!-- Recursive Toggle -->
+                    <div class="flex items-center">
+                        <span class="mr-2 text-xs text-slate-400 font-sans">Recursivo (-R)</span>
+                        <div class="relative inline-block w-10 align-middle select-none transition duration-200 ease-in">
+                            <input type="checkbox" name="toggle" id="recursiveToggle" onchange="calculatePermissions()" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer border-slate-500"/>
+                            <label for="recursiveToggle" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-700 cursor-pointer"></label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Command Display -->
+                <div class="text-lg md:text-2xl text-green-400 break-all leading-relaxed mb-6 font-bold" id="commandOutput">
+                    chmod 000 [archivos...]
+                </div>
+
+                <!-- Large Copy Button -->
+                <button onclick="copyToClipboard()" class="w-full bg-green-600 hover:bg-green-500 text-slate-900 font-bold py-3 px-4 rounded-md shadow-lg shadow-green-900/20 transition duration-200 flex items-center justify-center gap-2 group-hover:shadow-green-500/20 mb-6">
+                    <i class="fas fa-copy text-xl"></i>
+                    <span class="uppercase tracking-wider">Copiar Comando</span>
+                </button>
+
+                <!-- Octal / Symbolic Grid -->
+                <div class="grid grid-cols-2 gap-4 border-t border-slate-800 pt-4">
+                    <div class="text-center md:text-left">
+                        <div class="text-slate-500 text-xs uppercase tracking-wider mb-1">Valor Octal</div>
+                        <div class="text-3xl font-bold text-white" id="octalOutput">000</div>
+                    </div>
+                    <div class="text-center md:text-right">
+                        <div class="text-slate-500 text-xs uppercase tracking-wider mb-1">Simbólico</div>
+                        <div class="text-2xl font-bold text-yellow-400 tracking-widest" id="symbolicOutput">---------</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-4 flex justify-between text-xs text-slate-500 px-2">
+                <p><i class="fas fa-info-circle mr-1"></i> Los permisos se aplicarán a toda la lista de Staging.</p>
+                <button onclick="resetCalculator()" class="hover:text-white transition underline">Resetear Todo</button>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-slate-900 border-t border-slate-800 py-8 text-center text-slate-500 text-sm">
+        <p>Generado para aprendizaje sobre sistemas Linux/Unix.</p>
+    </footer>
+
+    <script>
+        let fileList = [];
+
+        // File Input Logic
+        const input = document.getElementById("filenameInput");
+        input.addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                addFile();
+            }
+        });
+
+        function addFile() {
+            const val = input.value.trim();
+            if (val) {
+                // Determine type based on trailing slash
+                const isDir = val.endsWith('/');
+                fileList.push({ name: val, type: isDir ? 'dir' : 'file' });
+                input.value = "";
+                renderFiles();
+                calculatePermissions();
+            }
+        }
+
+        function removeFile(index) {
+            fileList.splice(index, 1);
+            renderFiles();
+            calculatePermissions();
+        }
+
+        function renderFiles() {
+            const container = document.getElementById('fileChips');
+            const emptyMsg = document.getElementById('emptyMsg');
+            
+            if (fileList.length === 0) {
+                container.innerHTML = '';
+                container.appendChild(emptyMsg);
+                emptyMsg.style.display = 'block';
+                return;
+            }
+            
+            emptyMsg.style.display = 'none';
+            container.innerHTML = '';
+
+            fileList.forEach((file, index) => {
+                const chip = document.createElement('div');
+                chip.className = 'file-chip flex items-center bg-slate-700 text-slate-200 px-3 py-1 rounded-full text-sm border border-slate-600 shadow-sm';
+                
+                const iconClass = file.type === 'dir' ? 'fa-folder text-blue-400' : 'fa-file-code text-slate-400';
+                
+                chip.innerHTML = `
+                    <i class="fas ${iconClass} mr-2"></i>
+                    <span class="mr-2 font-mono">${file.name}</span>
+                    <button onclick="removeFile(${index})" class="text-slate-400 hover:text-red-400 transition ml-1">
+                        <i class="fas fa-times-circle"></i>
+                    </button>
+                `;
+                container.appendChild(chip);
+            });
+        }
+
+        function calculatePermissions() {
+            const roles = ['owner', 'group', 'public'];
+            let octalString = '';
+            let symbolicString = '';
+
+            roles.forEach(role => {
+                let sum = 0;
+                let r = '-', w = '-', x = '-';
+                
+                const checkboxes = document.querySelectorAll(`input[data-role="${role}"]`);
+                
+                checkboxes.forEach(cb => {
+                    if (cb.checked) {
+                        const val = parseInt(cb.getAttribute('data-val'));
+                        const char = cb.getAttribute('data-char');
+                        sum += val;
+                        
+                        if (char === 'r') r = 'r';
+                        if (char === 'w') w = 'w';
+                        if (char === 'x') x = 'x';
+                    }
+                });
+                
+                octalString += sum;
+                symbolicString += (r + w + x);
+            });
+
+            // Handle Recursive Flag
+            const isRecursive = document.getElementById('recursiveToggle').checked;
+            const recursiveFlag = isRecursive ? ' -R' : '';
+
+            // Handle File List
+            let filesString = '';
+            if (fileList.length > 0) {
+                filesString = fileList.map(f => f.name).join(' ');
+            } else {
+                filesString = '<span class="text-slate-500">[archivos...]</span>';
+            }
+
+            // Update DOM
+            document.getElementById('octalOutput').textContent = octalString;
+            document.getElementById('symbolicOutput').textContent = symbolicString;
+            
+            const cmdHtml = `<span class="text-slate-400">chmod</span><span class="text-yellow-500">${recursiveFlag}</span> ${octalString} ${filesString}`;
+            document.getElementById('commandOutput').innerHTML = cmdHtml;
+        }
+
+        function resetCalculator() {
+            document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+            fileList = [];
+            document.getElementById('filenameInput').value = "";
+            renderFiles();
+            calculatePermissions();
+        }
+
+        function copyToClipboard() {
+            const text = document.getElementById('commandOutput').innerText;
+            navigator.clipboard.writeText(text);
+            alert("Comando copiado al portapapeles: " + text);
+        }
+
+        // Initialize with typical 644 permissions (rw-r--r--)
+        window.onload = function() {
+            // 1. Cargar Ejemplos (5 carpetas y 2 archivos)
+            const examples = [
+                'assets/images/', 
+                'backend/api/', 
+                'frontend/public/', 
+                'database/backups/', 
+                'logs/error/', 
+                'README.md', 
+                'install.sh'
+            ];
+            
+            examples.forEach(name => {
+                const isDir = name.endsWith('/');
+                fileList.push({ name: name, type: isDir ? 'dir' : 'file' });
+            });
+            renderFiles();
+
+            // 2. Selección al azar de la calculadora
+            const permInputs = document.querySelectorAll('input[data-role]');
+            permInputs.forEach(cb => {
+                cb.checked = Math.random() >= 0.5; // Random true/false
+            });
+            
+            // Randomizar también el toggle recursivo
+            const recursiveToggle = document.getElementById('recursiveToggle');
+            if(recursiveToggle) recursiveToggle.checked = Math.random() >= 0.5;
+
+            // 3. Actualizar UI
+            calculatePermissions();
+        }
+    </script>
+</body>
+</html>
